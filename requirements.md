@@ -92,11 +92,14 @@ python3.12 -m venv .venv
 
 ### Generate the bundled BasicSR version file
 
-After installing the dependencies, run the command for your operating system from the project folder. CodeFormer's setup script generates `modeller/CodeFormer/basicsr/version.py`, which both modes need. If that file already exists in your working CodeFormer copy, you can skip this step. [CodeFormer setup script](https://github.com/sczhou/CodeFormer/blob/master/basicsr/setup.py)
+After installing the dependencies, run the commands for your operating system from the project folder. Python 3.12 creates virtual environments without setuptools by default, so install it in the project's environment before running the setup script. [Python 3.12 virtual environments](https://docs.python.org/3.12/library/venv.html)
+
+CodeFormer's setup script generates `modeller/CodeFormer/basicsr/version.py`, which both modes need. If that file already exists in your working CodeFormer copy, you can skip this step. [CodeFormer setup script](https://github.com/sczhou/CodeFormer/blob/master/basicsr/setup.py)
 
 **Windows PowerShell**
 
 ```powershell
+& .\.venv\Scripts\python.exe -m pip install setuptools
 Push-Location .\modeller\CodeFormer
 try {
     & ..\..\.venv\Scripts\python.exe basicsr/setup.py --version
@@ -111,6 +114,7 @@ The last command should print `True`.
 **Ubuntu terminal**
 
 ```bash
+./.venv/bin/python -m pip install setuptools &&
 (cd modeller/CodeFormer && ../../.venv/bin/python basicsr/setup.py --version)
 test -f modeller/CodeFormer/basicsr/version.py && echo "BasicSR version file found."
 ```
@@ -119,11 +123,17 @@ test -f modeller/CodeFormer/basicsr/version.py && echo "BasicSR version file fou
 
 CodeFormer's requirements file installs the image-processing dependencies, including NumPy and OpenCV. The script uses the UHDM inference model from the same environment. [CodeFormer package list](https://github.com/sczhou/CodeFormer/blob/master/requirements.txt)
 
-Check the environment before running the script.
+Check the environment before running the script. The last command for each platform imports CodeFormer's bundled BasicSR and face helper from the CodeFormer directory. A successful import prints `CodeFormer imports OK`. Run a face image through each mode in section 5 to verify inference with the downloaded weights.
 
 ```powershell
 & .\.venv\Scripts\python.exe -c "import sys, torch, torchvision, cv2, numpy; print(sys.executable); print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available())"
 & .\.venv\Scripts\python.exe -m pip check
+Push-Location .\modeller\CodeFormer
+try {
+    & ..\..\.venv\Scripts\python.exe -c "import basicsr; from facelib.utils.face_restoration_helper import FaceRestoreHelper; print('CodeFormer imports OK')"
+} finally {
+    Pop-Location
+}
 ```
 
 On Ubuntu, run the same checks with the Linux interpreter.
@@ -131,6 +141,7 @@ On Ubuntu, run the same checks with the Linux interpreter.
 ```bash
 ./.venv/bin/python -c "import sys, torch, torchvision, cv2, numpy; print(sys.executable); print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available())"
 ./.venv/bin/python -m pip check
+(cd modeller/CodeFormer && ../../.venv/bin/python -c "import basicsr; from facelib.utils.face_restoration_helper import FaceRestoreHelper; print('CodeFormer imports OK')")
 ```
 
 For the CPU installation, `CUDA available: False` is expected. For optional GPU use, select your operating system, Pip, Python, and a supported CUDA build in the PyTorch selector. Install the matching `torch` and `torchvision` pair into the project's `.venv` using the selected command with that environment's Python. Check that `torch.cuda.is_available()` returns `True` and keep `DEVICE = "auto"`. [PyTorch installation selector](https://pytorch.org/get-started/locally/)
@@ -184,8 +195,10 @@ Fidelity is CodeFormer's `w` parameter and ranges from `0` to `1`. Lower values 
 | Message or symptom | What to check |
 | --- | --- |
 | `No module named 'torch'` or `No module named 'cv2'` | Run the import check and confirm that the path ends in `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Ubuntu. Install the dependencies into that environment if an import fails. |
+| `No module named 'setuptools'` | Install setuptools using the project Python command in section 4 and rerun the BasicSR setup command. |
 | `No module named 'basicsr.version'` | Run the BasicSR version file step in section 4 using the project's Python environment. |
 | `File not found` | Read the missing path in the error. Check `IMAGE_PATH`, the model repository layout, and the weight filenames above. |
+| Google Drive reports a download quota for UHDM | Retry the official download later or reuse an existing copy of `uhdm_large_checkpoint.pth`. While waiting, you can run `deblur` or set `ENABLE_UHDM = False` to run `enhance` with CodeFormer and the face mask only. |
 | `No face detected.` | Check that the input contains a sufficiently visible face. Try the original image file if the current input is a low-resolution screenshot. |
 | The script reports `cpu` | The CPU build reports this even on a computer with an NVIDIA GPU. Use the optional GPU setup if you want CUDA. |
 
