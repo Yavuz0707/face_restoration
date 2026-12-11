@@ -72,7 +72,7 @@ The UHDM checkpoint is listed in the authors' Quick Test table under **ESDNet-L 
 
 ### Windows
 
-Run these commands once for a fresh Windows CPU environment. If the project already has a working `.venv`, go to the import check below.
+Run these commands once for a fresh Windows CPU environment. If the project already has a working `.venv`, continue with the BasicSR step below.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -88,6 +88,31 @@ Run these commands once from the project folder for a CPU setup. If you also use
 python3.12 -m venv .venv
 ./.venv/bin/python -m pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
 ./.venv/bin/python -m pip install -r modeller/CodeFormer/requirements.txt
+```
+
+### Generate the bundled BasicSR version file
+
+After installing the dependencies, run the command for your operating system from the project folder. CodeFormer's setup script generates `modeller/CodeFormer/basicsr/version.py`, which both modes need. If that file already exists in your working CodeFormer copy, you can skip this step. [CodeFormer setup script](https://github.com/sczhou/CodeFormer/blob/master/basicsr/setup.py)
+
+**Windows PowerShell**
+
+```powershell
+Push-Location .\modeller\CodeFormer
+try {
+    & ..\..\.venv\Scripts\python.exe basicsr/setup.py --version
+} finally {
+    Pop-Location
+}
+Test-Path .\modeller\CodeFormer\basicsr\version.py
+```
+
+The last command should print `True`.
+
+**Ubuntu terminal**
+
+```bash
+(cd modeller/CodeFormer && ../../.venv/bin/python basicsr/setup.py --version)
+test -f modeller/CodeFormer/basicsr/version.py && echo "BasicSR version file found."
 ```
 
 ### Verify the environment
@@ -159,6 +184,7 @@ Fidelity is CodeFormer's `w` parameter and ranges from `0` to `1`. Lower values 
 | Message or symptom | What to check |
 | --- | --- |
 | `No module named 'torch'` or `No module named 'cv2'` | Run the import check and confirm that the path ends in `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Ubuntu. Install the dependencies into that environment if an import fails. |
+| `No module named 'basicsr.version'` | Run the BasicSR version file step in section 4 using the project's Python environment. |
 | `File not found` | Read the missing path in the error. Check `IMAGE_PATH`, the model repository layout, and the weight filenames above. |
 | `No face detected.` | Check that the input contains a sufficiently visible face. Try the original image file if the current input is a low-resolution screenshot. |
 | The script reports `cpu` | The CPU build reports this even on a computer with an NVIDIA GPU. Use the optional GPU setup if you want CUDA. |
